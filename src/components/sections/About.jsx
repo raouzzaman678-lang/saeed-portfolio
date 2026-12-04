@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react';
 import { motion, useInView } from 'framer-motion';
-import { Download, GraduationCap, Building2, BookOpen, Sparkles, Terminal, CheckCircle2, FileText } from 'lucide-react';
+import { Download, GraduationCap, Building2, BookOpen, Sparkles, Terminal, CheckCircle2, FileText, Eye } from 'lucide-react';
 import SectionHeading from '../ui/SectionHeading';
 import GlassCard from '../ui/GlassCard';
 import ProfilePhoto from '../ui/ProfilePhoto';
+import CVModal from '../ui/CVModal';
 import Button from '../ui/Button';
-import { personalInfo } from '../../constants';
+import { personalInfo, cvConfig } from '../../constants';
 
 const MilestoneStat = ({ value, label, subtext }) => {
   return (
@@ -23,11 +24,28 @@ const About = () => {
   const sectionRef = useRef(null);
   const isInView = useInView(sectionRef, { once: true, amount: 0.15 });
   const [cvAlert, setCvAlert] = useState(false);
+  const [isCvModalOpen, setIsCvModalOpen] = useState(false);
 
-  const handleDownloadCv = (e) => {
-    if (personalInfo.resumeUrl === '#' || !personalInfo.resumeUrl) {
-      e.preventDefault();
+  const handleDownloadCv = async (e) => {
+    e?.preventDefault?.();
+    try {
+      const res = await fetch(cvConfig.path, { method: 'HEAD' });
+      const contentType = res.headers.get('content-type');
+      if (res.ok && res.status === 200 && (!contentType || !contentType.includes('text/html'))) {
+        const link = document.createElement('a');
+        link.href = cvConfig.path;
+        link.download = cvConfig.displayName;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      } else {
+        setCvAlert(true);
+        setIsCvModalOpen(true);
+        setTimeout(() => setCvAlert(false), 4500);
+      }
+    } catch {
       setCvAlert(true);
+      setIsCvModalOpen(true);
       setTimeout(() => setCvAlert(false), 4500);
     }
   };
@@ -105,18 +123,26 @@ const About = () => {
                 </div>
 
                 {/* Download CV Action */}
-                <div className="w-full mt-5 relative">
+                <div className="w-full mt-5 relative flex items-center gap-2">
                   <Button
                     onClick={handleDownloadCv}
-                    href={personalInfo.resumeUrl !== '#' ? personalInfo.resumeUrl : undefined}
-                    download={personalInfo.resumeUrl !== '#' ? 'M_Saeed_Uz_Zaman_CV.pdf' : undefined}
                     variant="primary"
                     size="md"
-                    className="w-full justify-center shadow-lg shadow-blue-500/20"
+                    className="flex-1 justify-center shadow-lg shadow-blue-500/20"
                   >
                     <Download className="w-4 h-4 mr-2" />
                     Download CV
                   </Button>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsCvModalOpen(true)}
+                    aria-label="Preview CV online"
+                    title="Preview CV"
+                    className="p-2.5 rounded-xl border border-slate-800 bg-slate-900 text-slate-300 hover:text-blue-400 hover:border-blue-500/50 transition-colors cursor-pointer"
+                  >
+                    <Eye className="w-4 h-4" />
+                  </button>
 
                   {/* Graceful placeholder alert */}
                   {cvAlert && (
@@ -126,7 +152,7 @@ const About = () => {
                       exit={{ opacity: 0, y: 10 }}
                       className="absolute -top-16 left-0 right-0 p-2.5 rounded-xl bg-slate-900 border border-blue-500/50 text-[11px] text-blue-300 font-mono shadow-xl text-center z-20"
                     >
-                      📄 CV file placeholder: Place your <code>cv.pdf</code> in the <code>public/</code> folder to enable direct download!
+                      📄 Place <code className="text-white">{cvConfig.fileName}</code> in <code className="text-white">public/files/</code> to enable download!
                     </motion.div>
                   )}
                 </div>
@@ -222,6 +248,9 @@ const About = () => {
           </motion.div>
         </motion.div>
       </div>
+
+      {/* CV Preview Modal */}
+      <CVModal isOpen={isCvModalOpen} onClose={() => setIsCvModalOpen(false)} />
     </section>
   );
 };

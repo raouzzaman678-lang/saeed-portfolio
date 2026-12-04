@@ -12,7 +12,7 @@ export const navLinks = [
 export const cvConfig = {
   path: import.meta.env.VITE_CV_PATH || '/files/Saeed-CV.pdf',
   fileName: 'Saeed-CV.pdf',
-  displayName: 'M_Saeed_Uz_Zaman_CV.pdf',
+  displayName: 'Saeed-CV.pdf',
 };
 
 export const personalInfo = {
